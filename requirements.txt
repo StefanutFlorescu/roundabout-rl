@@ -1,0 +1,10 @@
+highway-env>=1.12
+gymnasium>=1.0
+numpy
+pandas
+matplotlib
+moviepy
+pytest
+# pentru DQN / PPO (fazele 4-5):
+torch
+stable-baselines3

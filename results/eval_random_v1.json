@@ -1,0 +1,12 @@
+{
+  "agent": "Random",
+  "variant": "v1",
+  "episodes": 100,
+  "return_mean": 7.560416666666668,
+  "return_std": 3.3939354358996807,
+  "crash_rate": 0.35,
+  "success_rate": 0.24,
+  "mean_speed": 7.8923952546904586,
+  "mean_speed_std": 4.170973222444147,
+  "length_mean": 8.78
+}

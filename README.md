@@ -85,6 +85,47 @@ Calculat exact, cu normalizarea $r = (r_{brut} + 1) / 1.2$:
 Daca sta pe loc tot episodul, agentul pierde doar ~17% fata de condusul perfect. De aceea masuram separat
 rata de succes si viteza medie si testam o recompensa modificata (sectiunea 3).
 
+### 1.6 Ce am verificat ruland mediul
+
+Rezultatele de mai jos sunt obtinute ruland efectiv mediul (`python explore_env.py`), nu presupuse.
+
+**Traseul ego-vehicle** (`vehicle.lane_index`, perechi nod_start → nod_final):
+
+```
+ses → se → ex → ee → nx → nxs → nxr
+```
+
+`nxs` si `nxr` sunt iesirea de nord. Atentie: segmentul circular `nx → ne` incepe tot cu `nx`, dar e **inca in sens**,
+deci iesirea se detecteaza dupa **nodul final** (`lane_index[1] in ("nxs", "nxr")`).
+
+**Politici fixe** (aceleasi seed-uri):
+
+| Politica | Seed 0 | Seed 2 |
+|---|---|---|
+| mereu `FASTER` | accident dupa 2 pasi, return 1.17 | **iese pe nord** in 11 pasi, return 11.00 |
+| mereu `SLOWER` (sta pe loc) | fara accident, return **9.17**, nu iese | la fel: 9.17 |
+| mereu `IDLE` | accident dupa 6 pasi, return 4.67 | la fel |
+
+Concluzii:
+- **Iesirea pe nord e posibila in 11 s** la viteza maxima, deci `duration = 11` e suficient.
+- **Capcana „stau pe loc” e reala**: 9.17 din 11 posibil, fara niciun risc de accident.
+- Merge repede **nu** e suficient: in multe seed-uri te lovesti in primele secunde.
+
+**Definitia succesului:** ego-vehicle a ajuns pe iesirea de nord **si** episodul nu s-a terminat cu accident.
+Am vazut un caz in care masina ajunge pe iesire si e lovita dupa aceea; acela **nu** e succes.
+
+**Trafic dens** (`roundabout-generic-v1`):
+- `vehicles_count` controleaza exact cate alte vehicule apar (verificat cu 5, 10, 15).
+- Durata implicita e **17 s**, nu 11.
+- Proba orientativa (doar 5 episoade, mereu `FASTER`): cu 5 vehicule 3 din 5 episoade s-au terminat cu accident,
+  cu 10 si 15 vehicule 4 din 5. Pe atat de putine episoade, cifrele sunt doar un indiciu.
+
+**Agentul cu reguli** (`RuleBasedAgent`): am testat 48 de combinatii de parametri (distanta de siguranta,
+prag de timp pana la coliziune, raza) pe seed-uri de **antrenare** (0–59), nu pe cele de test.
+Exista un compromis clar: variantele agresive ajung la ~50% succes, dar si la ~50% accidente.
+Am pastrat varianta implicita, mai prudenta (`safe_distance=12`, `ttc_threshold=3`, `look_ahead=30`):
+27% succes, 21% accidente pe cele 100 de episoade de test.
+
 ---
 
 ## 2. Agentii
@@ -153,35 +194,91 @@ Protocol:
 
 ## 5. Instalare
 
+Recomandat: Python 3.10 sau 3.11.
+
 ```bash
-python3 -m venv .venv
+python3.11 -m venv .venv
 source .venv/bin/activate
-pip install "highway-env>=1.12" gymnasium torch stable-baselines3 numpy pandas matplotlib tqdm moviepy
-```
-
-Test rapid:
-
-```python
-import gymnasium as gym
-import highway_env  # noqa: F401  (inregistreaza mediile)
-
-env = gym.make("roundabout-v1", render_mode="human")
-obs, info = env.reset(seed=0)
-done = truncated = False
-while not (done or truncated):
-    obs, reward, done, truncated, info = env.step(env.action_space.sample())
-env.close()
+pip install -r requirements.txt
+pytest -q          # trebuie sa treaca toate testele
 ```
 
 ---
 
-## 6. Rulare (dupa implementare)
+## 6. Rulare
+
+### Ce exista deja (partea comuna)
+
+| Fisier | Ce face |
+|---|---|
+| `env_config.py` | `make_env(...)`: singurul mod de a crea mediul; adauga in `info`: `exited`, `success`, `crashed`, `mean_speed`; recompensa modificata (`reward="shaped"`) |
+| `agents/base.py` | interfata comuna: `act(obs, deterministic=True) -> int`, `reset()`, `name` |
+| `agents/baselines.py` | `RandomAgent`, `RuleBasedAgent` |
+| `evaluate.py` | evaluarea comuna (aceleasi 100 de seed-uri de test pentru toti) |
+| `utils/logger.py` | `TrainingLogger`: CSV cu un rand per episod de antrenare |
+| `record_video.py` | inregistreaza episoade `.mp4` in `videos/` |
+| `explore_env.py` | explorarea mediului (config, observatie, trasee, capcana „stau pe loc”) |
+| `tests/test_env.py` | teste pentru toate cele de mai sus |
+
+```bash
+python explore_env.py                  # ce stim despre mediu
+python explore_env.py --render         # aceleasi episoade, intr-o fereastra
+python evaluate.py --agent random      # baseline aleator
+python evaluate.py --agent rule        # baseline cu reguli
+python evaluate.py --agent rule --variant dense --vehicles-count 10
+python evaluate.py --agent rule --reward shaped
+python record_video.py --agent rule --episodes 3
+```
+
+### Testare pas cu pas (ce trebuie sa vezi)
+
+Din folderul repo-ului, cu mediul virtual activ (`source .venv/bin/activate`):
+
+1. **Testele automate** (~3 s):
+   ```bash
+   pytest -q
+   ```
+   Trebuie sa vezi `11 passed`.
+
+2. **Explorarea mediului:**
+   ```bash
+   python explore_env.py
+   python explore_env.py --render      # aceleasi episoade, intr-o fereastra
+   ```
+   Trebuie sa vezi config-ul, observatia 5×5, iar la „mereu SLOWER” `return= 9.17` (tabelul din sectiunea 1.6).
+
+3. **Evaluarea agentilor de referinta** (~12 s fiecare):
+   ```bash
+   python evaluate.py --agent random
+   python evaluate.py --agent rule
+   ```
+   Trebuie sa obtii exact cifrele din sectiunea 7 (seed-urile de test sunt fixe). Rezultatele se salveaza in
+   `results/eval_<agent>_<varianta>.csv` (un rand per episod) si `.json` (rezumatul).
+
+4. **Agentul intr-o fereastra:**
+   ```bash
+   python evaluate.py --agent rule --episodes 3 --render
+   ```
+
+5. **Video:**
+   ```bash
+   python record_video.py --agent rule --episodes 3
+   ```
+   Fisierele `.mp4` apar in `videos/rule-based/` (folderul `videos/` nu se pune pe git).
+
+### Cum adaugi un agent nou
+
+1. Clasa ta mosteneste `agents.base.Agent` si implementeaza `act(obs, deterministic=True)`.
+2. Creezi mediul doar cu `make_env(...)` si loghezi antrenarea cu `TrainingLogger`.
+3. Il adaugi in dictionarul `AGENTS` din `evaluate.py`, ex. `"dqn": lambda args: DQNAgent.load(args.checkpoint)`.
+4. `python evaluate.py --agent dqn --checkpoint results/dqn_seed0.pt`
+
+### Ce urmeaza (dupa implementare)
 
 ```bash
 python train.py --agent qlearning --seed 0
 python train.py --agent dqn --variant double --seed 0
 python train.py --agent ppo --seed 0
-python evaluate.py --agent dqn --checkpoint results/dqn_seed0.pt --episodes 100
 ```
 
 ---
@@ -192,8 +289,8 @@ python evaluate.py --agent dqn --checkpoint results/dqn_seed0.pt --episodes 100
 
 | Agent | Recompensa medie | Rata de accidente | Rata de succes | Viteza medie |
 |---|---|---|---|---|
-| Random | | | | |
-| Rule-based | | | | |
+| Random | 7.56 ± 3.39 | 35% | 24% | 7.9 m/s |
+| Rule-based | 9.42 ± 1.39 | 21% | 27% | 7.4 m/s |
 | Q-Learning | | | | |
 | DQN | | | | |
 | Double/Dueling DQN | | | | |

@@ -1,0 +1,12 @@
+{
+  "agent": "Rule-based",
+  "variant": "v1",
+  "episodes": 100,
+  "return_mean": 9.418333333333335,
+  "return_std": 1.387592839736819,
+  "crash_rate": 0.21,
+  "success_rate": 0.27,
+  "mean_speed": 7.434002276151017,
+  "mean_speed_std": 2.082628876871286,
+  "length_mean": 10.53
+}
