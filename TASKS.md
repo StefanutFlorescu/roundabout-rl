@@ -1,23 +1,9 @@
 # TASKS: Proiect RL `roundabout-v1`
 
 Legenda: `[ ]` de facut · `[~]` in lucru · `[x]` gata · **@nume** = cine se ocupa
-
-> Ordinea conteaza: fazele 0–2 trebuie terminate **inainte** de algoritmi, altfel fiecare agent
-> va fi evaluat altfel si comparatia nu mai are valoare.
->
-> **Termen final:** prezentarea din ultima saptamana a semestrului I (verificati data exacta in lista de echipe).
-> Calendarul de mai jos porneste de la 21 decembrie 2026; ajustati-l dupa data prezentarii.
-
 ---
 
-## Faza 0: Organizare (ziua 1)
-
-- [ ] Echipa e completa (3–5 persoane) si inscrisa in lista cu tema `roundabout-v1`. **@**
-- [ ] Repository Git comun (GitHub), toti membrii au acces. **@**
-- [ ] Impartirea rolurilor (vezi sectiunea „Impartire” de la final). **@toti**
-- [ ] Fiecare membru citeste `../prezentare/` capitolele 01–05 (minim) inainte de faza 3. **@toti**
-
-## Faza 1: Mediul si explorarea lui (zilele 1–3)
+## Faza 1: Mediul si explorarea lui 
 
 - [ ] `requirements.txt` + `venv`; verificat `pip show highway-env` ≥ 1.12. **@**
 - [ ] Rulat `roundabout-v1` cu `render_mode="human"` si actiuni aleatoare: vedeti cum arata. **@toti**
@@ -32,7 +18,7 @@ Legenda: `[ ]` de facut · `[~]` in lucru · `[x]` gata · **@nume** = cine se o
 
 **Gata cand:** oricine poate rula `make_env("v1")` si intelege ce inseamna observatia, actiunile si recompensa.
 
-## Faza 2: Infrastructura comuna (zilele 3–5)
+## Faza 2: Infrastructura comuna 
 
 - [ ] `evaluate.py`: primeste un agent cu metoda `act(obs) -> action` si ruleaza N episoade cu seed-uri fixe de test. Raporteaza: **@**
   - recompensa medie ± std, rata de accidente, rata de succes, viteza medie, lungimea episodului.
@@ -135,24 +121,3 @@ Legenda: `[ ]` de facut · `[~]` in lucru · `[x]` gata · **@nume** = cine se o
 
 ---
 
-## Impartire sugerata (5 persoane)
-
-| Persoana | Faze |
-|---|---|
-| A | 1, 2 (mediu, evaluare, baseline-uri), 6 (wrapper recompensa) |
-| B | 3 (Q-Learning / SARSA) + grid search-ul lui |
-| C | 4 (DQN, Double, Dueling) + grid search-ul lui |
-| D | 5 (PPO / A2C) + 6 (trafic dens) |
-| E | 8, 9 (grafice, video, documentatie, slide-uri) + ajuta la 7 |
-
-La 3 persoane: A+E, B+D (Q-Learning + PPO), C.
-
-## Calendar orientativ
-
-| Perioada | Ce trebuie sa fie gata |
-|---|---|
-| 21–24 dec | Faza 0, 1, 2 |
-| 25 dec – 3 ian | Faza 3, 4, 5 (in paralel, pe infrastructura comuna) |
-| 4–8 ian | Faza 6, 7 |
-| 9–11 ian | Faza 8 |
-| 12 ian → prezentare | Faza 9, repetitii |
